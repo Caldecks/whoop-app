@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <title>Whoop Test</title>
+  <link rel="stylesheet" href="style.css?v=5459268">
+  <script>
+    // Apply the saved theme before the page draws, so it doesn't flash.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "neon";
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <div id="page-title" class="page-title">Today</div>
+      <div id="today-date" class="muted"></div>
+    </div>
+    <div class="top-right">
+      <div id="status" class="pill">Not connected</div>
+      <div id="battery" class="battery" hidden><span class="battery-icon"><span id="battery-fill" class="battery-fill"></span></span><span id="battery-text"></span></div>
+    </div>
+  </header>
+
+  <div id="no-bluetooth" class="warning" hidden>
+    This browser has no Bluetooth. On iPhone, open this page in the <b>Bluefy</b> app.
+  </div>
+
+  <main>
+    <!-- ================= TODAY ================= -->
+    <section id="tab-today" class="tab">
+      <div class="day-bar">
+        <button id="day-prev" aria-label="Previous day">&#8249;</button>
+        <input id="day-pick" type="date" aria-label="Pick a day">
+        <button id="day-next" aria-label="Next day">&#8250;</button>
+        <button id="day-today" hidden>Today</button>
+      </div>
+      <div class="dials">
+        <div class="dial" id="dial-recovery">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50"/><circle class="bar" cx="60" cy="60" r="50"/></svg>
+          <div class="dial-value">--</div>
+          <div class="dial-label">Recovery</div>
+          <div class="dial-sub">After a night's sleep</div>
+        </div>
+        <div class="dial" id="dial-sleep">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50"/><circle class="bar" cx="60" cy="60" r="50"/></svg>
+          <div class="dial-value">--</div>
+          <div class="dial-label">Sleep</div>
+          <div class="dial-sub">Coming next</div>
+        </div>
+        <div class="dial" id="dial-strain">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="50"/><circle class="bar" cx="60" cy="60" r="50"/></svg>
+          <div class="dial-value">--</div>
+          <div class="dial-label">Strain</div>
+          <div class="dial-sub">Start a workout</div>
+        </div>
+      </div>
+
+      <section id="past-day" hidden>
+        <section class="card">
+          <div class="card-title">Sleep</div>
+          <div id="past-night" class="tiles"></div>
+          <div id="past-night-note" class="note"></div>
+          <button id="past-night-edit" class="wide" hidden>Edit sleep times</button>
+          <div id="past-night-editor"></div>
+        </section>
+        <section class="card">
+          <div class="card-title">Workouts</div>
+          <div id="past-workouts" class="workout-list"></div>
+          <button id="past-add" class="wide">Add a workout on this day</button>
+        </section>
+      </section>
+
+      <div id="today-live">
+      <div class="actions">
+        <button id="connect" class="primary">Connect</button>
+        <button id="sync" class="primary" disabled>Sync</button>
+      </div>
+      <label class="toggle"><input id="auto-sync" type="checkbox"> Connect and sync automatically</label>
+      <div id="history" class="note">Loading...</div>
+      <div id="sync-result" class="note"></div>
+      <div id="backup-when" class="muted small"></div>
+      <button id="guess-note" class="link-button" hidden></button>
+
+      <section class="card">
+        <div class="card-title">Last night</div>
+        <div id="last-night" class="tiles"><div class="muted">Loading...</div></div>
+        <div id="last-night-note" class="note"></div>
+        <button id="last-night-edit" class="wide" hidden>Edit sleep times</button>
+        <div id="last-night-editor"></div>
+        <details class="explain"><summary>How this is worked out</summary>
+          <b>Sleep</b>: from the strap's motion. You count as asleep while the strap stays still for 5 minutes or more
+          (the van Hees 2015 method; we check all three directions because the strap's exact orientation isn't published).
+          It can't tell sleep from lying very still awake, and it doesn't estimate sleep stages.
+          <b>Breathing rate</b>: counted from the tiny speed-up and slow-down of your heart with each breath (Schäfer &amp; Kratky 2008), in clean 5-minute blocks while asleep. On your first night it read 13.4, inside your usual Whoop range of 13.2-14.8.
+          <b>Resting heart rate</b>: your lowest 5-minute average while asleep. <b>HRV</b>: the middle value of the clean
+          5-minute blocks while asleep.
+          <b>Sleep need and Recovery</b>: formulas fitted to your own 4 years of Whoop data, not Whoop's secret formula.
+          On nights they hadn't seen, Recovery was within 7 points of Whoop's on average, and sleep need within 25 minutes.
+          Whoop also uses breathing rate, which this app can't measure yet. Until the app has a week of its own nights,
+          it compares you with your last 30 Whoop nights, so treat Recovery as an early estimate.
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Heart rate</div>
+        <div class="big-number"><span id="bpm">--</span><span class="unit">bpm</span><span id="beat-dot" class="beat-dot"></span></div>
+        <div id="rr" class="muted small">Live while connected</div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Your normal</div>
+        <div id="baseline" class="tiles"><div class="muted">Loading...</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">HRV, last 24 hours</div>
+        <div id="hrv" class="rows"></div>
+        <details class="explain"><summary>How this is worked out</summary>
+          HRV = RMSSD of beat-to-beat intervals in 5-minute blocks (Task Force 1996; Shaffer &amp; Ginsberg 2017).
+          Bad beats are removed with the Kubios "medium" rule (0.25 s from the local median). Our own checks: a block is
+          only used if almost no beats are missing (95%) and fewer than 5% are bad. Most reliable during sleep.
+        </details>
+      </section>
+      </div>
+
+    </section>
+
+    <!-- ================= TRENDS ================= -->
+    <section id="tab-trends" class="tab" hidden>
+      <div id="review"></div>
+      <div id="trends"><div class="muted">Loading...</div></div>
+    </section>
+
+    <!-- ================= STRAP ================= -->
+    <section id="tab-strap" class="tab" hidden>
+      <section class="card">
+        <div class="card-title">Alarm</div>
+        <div class="alarm-row">
+          <input id="alarm-time" type="time" value="06:30" />
+          <label class="toggle"><input id="alarm-on" type="checkbox" /> <span>Wake me with a buzz</span></label>
+        </div>
+        <p id="alarm-status" class="small">Alarm is off.</p>
+        <div class="actions">
+          <button id="alarm-test" disabled>Test buzz</button>
+          <button id="alarm-read" disabled>Check strap</button>
+        </div>
+        <p class="muted small">The alarm is saved on the strap, so it goes off even if your phone is off. It buzzes for about
+          24 seconds; double-tap the strap to stop it. It goes off once, then the app sets it again for the next day each
+          time it syncs.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Wrist</div>
+        <pre id="wrist-status" class="small wrap">Loading...</pre>
+        <p class="muted small">The strap tells the app when it goes on and off your wrist. Off-wrist time (on the charger,
+          on the nightstand) is left out of sleep, HRV, strain and workout guessing.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Connection</div>
+        <div class="actions">
+          <button id="scan-all">Show all devices</button>
+          <button id="disconnect" disabled>Disconnect</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Live heart rate</div>
+        <div class="actions">
+          <button id="hr-on" disabled>Turn on</button>
+          <button id="hr-off" disabled>Turn off</button>
+        </div>
+        <p class="muted small">If heart rate stays at "--", turn it on. This sends one documented command; only
+          allowlisted commands can ever be sent.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Strap clock</div>
+        <pre id="clock" class="mono">Connect, then tap Read clock.</pre>
+        <div class="actions">
+          <button id="read-clock" disabled>Read clock</button>
+          <button id="set-clock" disabled>Set clock</button>
+        </div>
+        <p class="muted small">Read clock only asks. Set clock asks you to confirm first, and changes nothing but the clock.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">About sync</div>
+        <p class="muted small">Sync downloads the strap's stored data to this phone. Each batch is saved first and only then
+          acknowledged to the strap. If anything looks wrong it stops and the strap keeps the data. Safe to run again.</p>
+      </section>
+    </section>
+
+    <!-- ================= ACTIVITY ================= -->
+    <section id="tab-activity" class="tab" hidden>
+      <section class="card workout-live">
+        <div class="card-title">Workout</div>
+        <label class="field">Activity <select id="workout-type"></select></label>
+        <div id="workout-clock" class="workout-clock">0:00</div>
+        <div class="workout-stats">
+          <div><div id="workout-hr" class="workout-num">--</div><div class="tile-label">heart rate</div></div>
+          <div><div id="workout-strain" class="workout-num">--</div><div class="tile-label">strain so far</div></div>
+        </div>
+        <button id="workout-go" class="primary wide">Start</button>
+        <div id="workout-note" class="note"></div>
+      </section>
+
+      <section id="guess-card" class="card" hidden>
+        <div class="card-title">Looks like a workout?</div>
+        <p class="muted small">Found in your heart rate. Add it if it was a workout, or tell the app it wasn't.</p>
+        <div id="guess-list" class="workout-list"></div>
+        <details class="explain"><summary>How these are found</summary>
+          The app looks for stretches where your heart rate stayed at or above your usual workout level (the lower end of
+          your past workouts: 95 bpm for your Whoop history) for at least as long as your shorter workouts (16 min),
+          allowing rests of up to 5 minutes between sets, and with at least the strain of your lighter workouts (4.6).
+          It skips sleep and workouts you already saved. The activity type is a guess from your most similar past
+          workouts (length, heart rate, time of day); it was right about half the time on your Whoop history, so check it.
+          Hard physical work can look like a workout too: just tap "Not a workout". The rules update as you record workouts.
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Your workouts</div>
+        <div id="workout-list" class="workout-list"><div class="muted">No workouts yet.</div></div>
+        <details class="explain"><summary>How this is worked out</summary>
+          Strain is worked out from the heart rate the strap stored during the workout, so it shows after a Sync. It uses
+          the formula fitted to your 469 past Whoop workouts (within 1.2 points of Whoop on average; about 1.7 low for
+          stop-start sports like soccer). "Strain so far" while a workout runs is rougher: it only uses the live heart
+          rate the phone saw while the app was open.
+          <br><br><b>All-day strain</b> (the Strain dial on Today): counted like Whoop's day, from when you fell asleep
+          the night before. It adds your workouts to the rest of the day's heart rate on the same scale. The formula was
+          fitted to 1,151 of your Whoop days; on 231 days it hadn't seen it was within 2.0 points of Whoop's day strain on
+          average (9 in 10 within 3.4). It's an estimate, not Whoop's formula. Days from your Whoop export show Whoop's own number.
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Add a past workout</div>
+        <label class="field">Activity <select id="act-type"></select></label>
+        <label class="field">Started <input id="act-start" type="datetime-local"></label>
+        <label class="field">Minutes <input id="act-minutes" type="number" min="1" max="600" value="45" inputmode="numeric"></label>
+        <button id="act-go" class="wide">Save workout</button>
+        <div id="act-result" class="note"></div>
+        <details class="explain"><summary>How this is worked out</summary>
+          For a workout you forgot to start: enter when it started and how long it lasted, then Sync if you haven't. Estimate on Whoop's 0-21 scale from a
+          formula fitted to your 469 past Whoop workouts: on workouts it hadn't seen it was within 1.2 points on average
+          (9 in 10 within 2.1). It reads about 1.7 low for stop-start sports like soccer. Not a published formula.
+        </details>
+      </section>
+    </section>
+
+    <!-- ================= MORE ================= -->
+    <section id="tab-more" class="tab" hidden>
+      <section class="card">
+        <div class="card-title">Look</div>
+        <div id="theme-picker" class="themes"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Whoop history</div>
+        <div id="whoop-export" class="note">Loading...</div>
+        <label class="file-button wide">Import Whoop export
+          <input id="import-file" type="file" accept=".zip,.csv,application/zip,text/csv" multiple hidden>
+        </label>
+        <div id="import-result" class="note"></div>
+        <p class="muted small">Pick the zip Whoop sent you (or its CSV files). Stored on this phone only. Importing again is safe.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Laptop backup</div>
+        <p class="muted small">When you're on home Wi-Fi and the backup window is open on the laptop, the app copies
+          everything new to the laptop after each Sync. It goes straight to your laptop, never the internet.</p>
+        <label class="field">Laptop <input id="backup-address" type="text" placeholder="192.168.1.x" inputmode="url"
+          autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="field">Backup key <input id="backup-key" type="text" placeholder="xxxx-xxxx-xxxx-xxxx"
+          autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label>
+        <button id="backup-now" class="wide">Back up now</button>
+        <div id="backup-result" class="note"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Saved packets: <span id="saved-count">0</span></div>
+        <div id="counters" class="muted small"></div>
+        <div id="frame-stats" class="muted small">Frames checked: none yet</div>
+        <button id="export" class="wide">Export packets</button>
+      </section>
+
+      <details class="card">
+        <summary class="card-title">Log</summary>
+        <button id="copy-log" class="wide">Copy log</button>
+        <pre id="log" class="mono"></pre>
+      </details>
+      <details class="card">
+        <summary class="card-title">Latest packets</summary>
+        <pre id="packets" class="mono"></pre>
+      </details>
+      <details class="card">
+        <summary class="card-title">What the strap offers</summary>
+        <pre id="survey" class="mono">Connect to see services.</pre>
+      </details>
+
+      <p class="muted small center">Personal wellness tool, not a medical device. Your data stays on this phone (and your laptop, if you set up the backup).<br>
+        Version <span id="version"></span></p>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="today" class="active">Today</button>
+    <button data-tab="trends">Trends</button>
+    <button data-tab="activity">Activity</button>
+    <button data-tab="strap">Strap</button>
+    <button data-tab="more">More</button>
+  </nav>
+
+  <script type="module" src="app.js?v=5459268"></script>
+</body>
+</html>
